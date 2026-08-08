@@ -3,6 +3,8 @@ title: "Quickstart"
 description: "Start building awesome documentation in minutes"
 ---
 
+import LocalPreview from '/snippets/local-preview.mdx';
+
 ## Get started in three steps
 
 Get your documentation site running locally and make your first customization.
@@ -16,11 +18,7 @@ Get your documentation site running locally and make your first customization.
     To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
   </Accordion>
   <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
+    <LocalPreview />
   </Accordion>
 </AccordionGroup>
 
