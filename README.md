@@ -28,6 +28,16 @@ mint dev
 
 View your local preview at `http://localhost:3000`.
 
+## Validation
+
+```
+npm run validate   # docs.json navigation, frontmatter, internal links, assets, OpenAPI references
+npm test           # unit tests for the validation rules
+```
+
+Both run in CI on every pull request. Known placeholder links can be allow-listed in an optional
+`.docs-validate.json` file with `links`, `assets` and `orphanPages` arrays.
+
 ## Publishing changes
 
 Install our GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app) to propagate changes from your repo to your deployment. Changes are deployed to production automatically after pushing to the default branch.
