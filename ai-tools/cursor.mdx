@@ -116,16 +116,27 @@ Example of a code group:
 const response = await fetch('/api/endpoint', {
   headers: { Authorization: `Bearer ${apiKey}` }
 });
+
+if (!response.ok) {
+  const { message } = await response.json();
+  throw new Error(`Request failed with ${response.status}: ${message}`);
+}
+
+const data = await response.json();
 ```
 
 ```python Python
 import requests
-response = requests.get('/api/endpoint', 
+
+response = requests.get('/api/endpoint',
   headers={'Authorization': f'Bearer {api_key}'})
+response.raise_for_status()
+
+data = response.json()
 ```
 
 ```curl cURL
-curl -X GET '/api/endpoint' \
+curl --fail-with-body -X GET '/api/endpoint' \
   -H 'Authorization: Bearer YOUR_API_KEY'
 ```
 </CodeGroup>
@@ -136,7 +147,7 @@ Example of request/response documentation:
 
 <RequestExample>
 ```bash cURL
-curl -X POST 'https://api.example.com/users' \
+curl --fail-with-body -X POST 'https://api.example.com/users' \
   -H 'Content-Type: application/json' \
   -d '{"name": "John Doe", "email": "john@example.com"}'
 ```
@@ -149,6 +160,13 @@ curl -X POST 'https://api.example.com/users' \
   "name": "John Doe", 
   "email": "john@example.com",
   "created_at": "2024-01-15T10:30:00Z"
+}
+```
+
+```json Error
+{
+  "error": 400,
+  "message": "The field 'email' is not a valid email address."
 }
 ```
 </ResponseExample>

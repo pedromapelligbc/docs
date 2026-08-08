@@ -1,0 +1,91 @@
+---
+title: 'Errors'
+description: 'Status codes returned by the API and how clients should handle them'
+---
+
+## Error response format
+
+Every unsuccessful response uses the same JSON body, described by the `Error` schema in the OpenAPI specification.
+
+```json
+{
+  "error": 404,
+  "message": "No plant exists with id 42."
+}
+```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `error` | integer | Machine-readable error code, identical to the HTTP status code. |
+| `message` | string | Human-readable description of what went wrong and how to fix it. |
+
+<Warning>
+  Never branch on the contents of `message`. It is written for humans and can change at any time. Use the HTTP status code, or `error`, for control flow.
+</Warning>
+
+## Status codes
+
+| Code | Meaning | What to do |
+| --- | --- | --- |
+| `400` | The request was malformed or failed validation. | Fix the request. Retrying without changes returns the same error. |
+| `401` | The bearer token is missing, malformed, or expired. | Refresh the credentials, then retry once. |
+| `403` | The token is valid but not allowed to perform the operation. | Request the missing scope. Do not retry. |
+| `404` | The referenced plant does not exist. | Treat as a terminal outcome for that resource. |
+| `429` | The rate limit has been exceeded. | Wait for the interval in the `Retry-After` header, then retry. |
+| `500` | The server failed to process the request. | Retry with exponential backoff, and surface the failure if it persists. |
+
+Only `429` and `5XX` responses are safe to retry automatically. Every other code needs a change to the request.
+
+## Handling errors in a client
+
+Check the status of the response before reading the body. An HTTP client that resolves successfully has not necessarily succeeded, so a request whose status is never inspected silently returns an error body as if it were data.
+
+<CodeGroup>
+```javascript Node.js
+const response = await fetch('https://sandbox.mintlify.com/plants', {
+  headers: { Authorization: `Bearer ${process.env.API_TOKEN}` }
+});
+
+if (!response.ok) {
+  const { error, message } = await response.json();
+  throw new Error(`Plant Store request failed with ${error}: ${message}`);
+}
+
+const plants = await response.json();
+```
+
+```python Python
+import requests
+
+response = requests.get('https://sandbox.mintlify.com/plants',
+  headers={'Authorization': f'Bearer {api_token}'})
+
+if not response.ok:
+    body = response.json()
+    raise RuntimeError(
+        f"Plant Store request failed with {body['error']}: {body['message']}")
+
+plants = response.json()
+```
+
+```bash cURL
+curl --fail-with-body -X GET 'https://sandbox.mintlify.com/plants' \
+  -H "Authorization: Bearer $API_TOKEN"
+```
+</CodeGroup>
+
+<Note>
+  `curl` exits with status `0` on a `4XX` or `5XX` response unless you pass `--fail-with-body`, which makes it exit non-zero while still printing the error body. Without it, a failed call looks like a successful one in a shell script or CI job.
+</Note>
+
+## Webhook failures
+
+The status code your webhook handler returns tells the Plant Store what to do with the delivery.
+
+| Code | Result |
+| --- | --- |
+| `2XX` | The payload is accepted and is not redelivered. |
+| `4XX` | The payload is rejected permanently and is not redelivered. |
+| `5XX` | Delivery is retried with exponential backoff. |
+
+Return a `5XX` when your handler cannot process a payload it should have accepted, for example when a downstream database is unavailable. Returning `2XX` after a failure discards the event permanently.
