@@ -15,12 +15,14 @@ import {
 
 const page = (title, body = '') => `---\ntitle: '${title}'\n---\n\n${body}\n`;
 
-test('stripCode removes fenced blocks and inline code', () => {
+test('stripCode blanks fenced blocks and inline code without shifting line numbers', () => {
   const content = ['keep me', '```html', '<img src="/fake.png" />', '```', 'also `inline /nope` kept'].join('\n');
   const stripped = stripCode(content);
   assert.ok(!stripped.includes('/fake.png'));
   assert.ok(stripped.includes('keep me'));
   assert.ok(!stripped.includes('/nope'));
+  assert.equal(stripped.split('\n').length, content.split('\n').length);
+  assert.equal(stripped.split('\n')[4], 'also  kept');
 });
 
 test('stripCode only closes a fence with a matching marker', () => {
@@ -153,6 +155,13 @@ test('validateDocs reports broken links and missing assets with line numbers', (
   const { errors } = validateDocs(input);
   assert.ok(errors.includes('index.mdx:5: broken internal link "/missing"'));
   assert.ok(errors.includes('index.mdx:6: missing asset "/images/gone.png"'));
+});
+
+test('validateDocs reports the real line number after a fenced code block', () => {
+  const input = baseInput();
+  input.pages.set('index', page('Introduction', ['```md', '[example](/path/example)', '```', '', '[gone](/missing)'].join('\n')));
+  const { errors } = validateDocs(input);
+  assert.deepEqual(errors, ['index.mdx:9: broken internal link "/missing"']);
 });
 
 test('validateDocs honours the ignore lists', () => {

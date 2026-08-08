@@ -8,7 +8,7 @@
 const CODE_FENCE = /^[ \t]*(`{3,}|~{3,})/;
 const HTTP_METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'];
 
-/** Strips fenced code blocks and inline code so examples are not treated as real links. */
+/** Blanks out fenced code blocks and inline code, preserving line numbers, so examples are not treated as real links. */
 export function stripCode(content) {
   const lines = content.split('\n');
   const kept = [];
@@ -17,10 +17,12 @@ export function stripCode(content) {
     const match = CODE_FENCE.exec(line);
     if (fence) {
       if (match && line.trimStart().startsWith(fence)) fence = null;
+      kept.push('');
       continue;
     }
     if (match) {
       fence = match[1];
+      kept.push('');
       continue;
     }
     kept.push(line.replace(/`[^`]*`/g, ''));

@@ -11,7 +11,8 @@ import { fileURLToPath } from 'node:url';
 import { validateDocs } from './lib/docs-validation.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SKIP_DIRECTORIES = new Set(['.git', 'node_modules', '.github', 'scripts', 'snippets']);
+const SKIP_DIRECTORIES = new Set(['node_modules', 'scripts', 'snippets']);
+const isSkipped = (name) => name.startsWith('.') || SKIP_DIRECTORIES.has(name);
 const PAGE_EXTENSIONS = new Set(['.mdx', '.md']);
 
 async function walk(directory) {
@@ -20,7 +21,7 @@ async function walk(directory) {
   for (const entry of entries) {
     const absolute = path.join(directory, entry.name);
     if (entry.isDirectory()) {
-      if (SKIP_DIRECTORIES.has(entry.name)) continue;
+      if (isSkipped(entry.name)) continue;
       files.push(...(await walk(absolute)));
     } else {
       files.push(absolute);
